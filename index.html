@@ -86,7 +86,7 @@ let s={step:0,date:'',places:[],own:''};
 $('days').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<span>${x}</span>`).join('')+days.map(d=>`<button data-k="${d.k}" aria-label="${nice(d.k)}" ${d.ok?'':'disabled'}>${d.n}${d.ok?`<small>${d.jan?'Jan':'Dec'}</small>`:''}</button>`).join('');
 $('spots').innerHTML=spots.map((p,i)=>`<button data-i="${i}"><img src="p${i}.jpg" alt=""><span>${p}</span></button>`).join('');
 const chosen=()=>[...s.places.map(i=>spots[i]),...(s.own.trim()?[s.own.trim()]:[])];
-const msg=()=>`Yes! ${nice(s.date).replace(/ \d{4}$/,'')}, ${chosen()[0]}. works!`;
+const msg=()=>`Yes! ${nice(s.date).replace(/ \d{4}$/,'')}, ${chosen()[0]} works!`;
 const draw=()=>{
   for(let i=0;i<4;i++)$('s'+i).hidden=i!==s.step;
   $('app').dataset.step=s.step;
