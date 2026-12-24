@@ -77,4 +77,57 @@ button:disabled{opacity:.45;cursor:default}
 <script>{
 const $=i=>document.getElementById(i);
 const MON=['January','December'],DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const nice=k=>{const[y,m,d]=k.split('-').map(Number);return DAY[new Date(y,m-1,d).getDay()]+', '+d+'
+const nice=k=>{const[y,m,d]=k.split('-').map(Number);return DAY[new Date(y,m-1,d).getDay()]+', '+d+' '+(m===1?MON[0]:MON[1])+' '+y};
+const days=[];
+for(let i=21;i<=34;i++){const d=new Date(2026,11,i);days.push({k:[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-'),n:d.getDate(),jan:d.getMonth()===0,ok:i>=27})}
+const spots=['The Brown Table','Cubbon Park','Jayanagar','Indiranagar'];
+let s={step:0,date:'',places:[],own:''};
+$('days').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<span>${x}</span>`).join('')+days.map(d=>`<button data-k="${d.k}" aria-label="${nice(d.k)}" ${d.ok?'':'disabled'}>${d.n}${d.ok?`<small>${d.jan?'Jan':'Dec'}</small>`:''}</button>`).join('');
+$('spots').innerHTML=spots.map((p,i)=>`<button data-i="${i}"><img src="p${i}.jpg" alt=""><span>${p}</span></button>`).join('');
+const chosen=()=>[...s.places.map(i=>spots[i]),...(s.own.trim()?[s.own.trim()]:[])];
+const msg=()=>{const w=nice(s.date).replace(',','').replace(/ \d{4}$/,'');return `Yes! ${chosen()[0]} on ${/^S[au]/.test(w)?w:w.split(' ')[0]} works.`};
+const draw=()=>{
+  for(let i=0;i<4;i++)$('s'+i).hidden=i!==s.step;
+  $('app').dataset.step=s.step;
+  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===s.date));
+  document.querySelectorAll('[data-i]').forEach(b=>b.setAttribute('aria-pressed',s.places.includes(+b.dataset.i)));
+  $('n1').disabled=!s.date;$('n2').disabled=!chosen().length;$('ownbox').classList.toggle('on',!!s.own.trim());$('s2').classList.toggle('used',!!s.own.trim());if($('own').value!==s.own)$('own').value=s.own;
+  if(s.step===3){$('when').textContent=nice(s.date);$('where').textContent=chosen()[0];$('note').textContent=msg();$('wa').href='https://wa.me/?text='+encodeURIComponent(msg())}
+};
+const go=n=>{s.step=n;$('said').textContent='';settle();draw();scrollTo(0,0);$('s'+n).querySelector('h1').focus()};
+
+// The No button: jumps to the far side whenever a pointer, tap or key reaches it.
+const no=$('no'),yes=$('yes');let hops=0,last=0;
+const settle=()=>{no.classList.remove('loose');no.style.left=no.style.top='';yes.style.transform='';hops=0};
+const dodge=(px,py)=>{
+  const r=no.getBoundingClientRect();
+  if(!no.classList.contains('loose')){no.style.left=r.left+'px';no.style.top=r.top+'px';no.classList.add('loose');no.offsetWidth}
+  hops++;yes.style.transform=`scale(${Math.min(1+hops*.05,1.4)})`;
+  const y=yes.getBoundingClientRect(),W=document.documentElement.clientWidth-r.width-16,H=innerHeight-r.height-16;
+  let best=null;
+  for(let i=0;i<40;i++){
+    const x=16+Math.random()*(W-16),t=16+Math.random()*(H-16);
+    if(x<y.right+40&&x+r.width>y.left-40&&t<y.bottom+40&&t+r.height>y.top-40)continue;
+    const far=Math.min(Math.hypot(x+r.width/2-px,t+r.height/2-py),260)+Math.random()*60;
+    if(!best||far>best[2])best=[x,t,far];
+  }
+  if(best){no.style.left=best[0]+'px';no.style.top=best[1]+'px'}
+};
+addEventListener('pointermove',e=>{
+  if(s.step||e.pointerType==='touch'||e.timeStamp-last<90)return;
+  const r=no.getBoundingClientRect(),dx=Math.max(r.left-e.clientX,0,e.clientX-r.right),dy=Math.max(r.top-e.clientY,0,e.clientY-r.bottom);
+  if(Math.hypot(dx,dy)<36){last=e.timeStamp;dodge(e.clientX,e.clientY)}
+});
+no.addEventListener('pointerdown',e=>{e.preventDefault();dodge(e.clientX,e.clientY)});
+no.addEventListener('click',e=>{if(e.detail===0){const r=no.getBoundingClientRect();dodge(r.left,r.top)}});
+addEventListener('resize',settle);
+
+yes.onclick=()=>go(1);
+document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>go(+b.dataset.to));
+$('days').onclick=e=>{const b=e.target.closest('button');if(b){s.date=b.dataset.k;draw()}};
+$('spots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;s.places=s.places.includes(i)?[]:[i];s.own='';draw()};
+$('own').oninput=e=>{s.own=e.target.value;if(s.own.trim())s.places=[];draw()};
+$('own').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&chosen().length)go(3)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(msg());$('said').textContent='Copied. Now paste it in our chat.'}catch{getSelection().selectAllChildren($('note'));$('said').textContent='The message is selected. Copy it from here.'}};
+draw();
+}</script></body></html>
